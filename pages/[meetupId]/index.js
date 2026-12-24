@@ -1,10 +1,13 @@
-import { useRouter } from "next/router";
 import MeetupDetail from "../../components/meetups/MeetupDetails";
-import { MongoClient, ObjectId } from "mongodb";
+import { ObjectId } from "mongodb";
+import { connectToDatabase } from "../../lib/mongodb";
 import { Fragment } from "react";
 import Head from "next/head";
 
 function MeetupDetails(props) {
+  if (!props.meetupData) {
+    return <p>Loading...</p>;
+  }
   return (
     // <MeetupDetail
     //   image="https://upload.wikimedia.org/wikipedia/commons/thumb/d/d3/Stadtbild_M%C3%BCnchen.jpg/1280px-Stadtbild_M%C3%BCnchen.jpg"
@@ -33,12 +36,11 @@ function MeetupDetails(props) {
 }
 
 export async function getStaticPaths() {
-  const client = await MongoClient.connect(
-    "mongodb+srv://G3RGES:dneUtn0QrLNom8CG@cluster0.6bgr7.mongodb.net/meetups?retryWrites=true&w=majority"
-  );
+  const client = await connectToDatabase();
+  if (!client) {
+    return { fallback: true, paths: [] };
+  }
   // const client = await MongoClient.connect(
-  //   "mongodb+srv://G3RGES:dneUtn0QrLNom8CG@cluster0.6bgr7.mongodb.net/meetups?retryWrites=true&w=majority&appName=Cluster0"
-  // );
 
   const db = client.db();
   const meetupsCollection = db.collection("meetups");
@@ -74,19 +76,23 @@ export async function getStaticProps(context) {
   const meetupId = context.params.meetupId;
   // console.log(meetupId);
 
-  const client = await MongoClient.connect(
-    "mongodb+srv://G3RGES:dneUtn0QrLNom8CG@cluster0.6bgr7.mongodb.net/meetups?retryWrites=true&w=majority"
-  );
+  const client = await connectToDatabase();
+  if (!client) {
+    return { notFound: true };
+  }
 
   const db = client.db();
   const meetupsCollection = db.collection("meetups");
 
-  const meetups = await meetupsCollection.find({}, { _id: 1 }).toArray();
   const selectedMeetups = await meetupsCollection.findOne({
     _id: new ObjectId(meetupId),
   });
 
   client.close();
+
+  if (!selectedMeetups) {
+    return { notFound: true };
+  }
 
   //* fetch data for a single meetup
   return {

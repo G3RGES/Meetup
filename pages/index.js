@@ -1,26 +1,8 @@
 import Head from "next/head";
 import MeetupList from "./../components/meetups/MeetupList";
-import { MongoClient } from "mongodb";
+import { connectToDatabase } from "../lib/mongodb";
 import { Fragment } from "react";
 
-const DUMMY_MEETUPS = [
-  {
-    id: "m1",
-    title: "First Meetup",
-    image:
-      "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d3/Stadtbild_M%C3%BCnchen.jpg/1280px-Stadtbild_M%C3%BCnchen.jpg",
-    address: "Some address 5, 12345 Some City",
-    description: "This is the first Meetup",
-  },
-  {
-    id: "m2",
-    title: "Second Meetup",
-    image:
-      "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d3/Stadtbild_M%C3%BCnchen.jpg/1280px-Stadtbild_M%C3%BCnchen.jpg",
-    address: "Some address 10, 12345 Some City",
-    description: "This is the second Meetup",
-  },
-];
 
 function HomePage(props) {
   return (
@@ -54,9 +36,10 @@ function HomePage(props) {
 export async function getStaticProps() {
   //* fetch data from API
 
-  const client = await MongoClient.connect(
-    "mongodb+srv://G3RGES:dneUtn0QrLNom8CG@cluster0.6bgr7.mongodb.net/meetups?retryWrites=true&w=majority"
-  );
+  const client = await connectToDatabase();
+  if (!client) {
+    return { props: { meetups: [] }, revalidate: 10 };
+  }
 
   const db = client.db();
   const meetupsCollection = db.collection("meetups");

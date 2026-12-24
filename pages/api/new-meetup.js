@@ -1,4 +1,4 @@
-import { MongoClient } from "mongodb";
+import { connectToDatabase } from "../../lib/mongodb";
 
 async function handler(req, res) {
   if (req.method === "POST") {
@@ -6,13 +6,15 @@ async function handler(req, res) {
 
     // const { title, image, address, description } = data;
 
-    const client = await MongoClient.connect(
-      "mongodb+srv://G3RGES:dneUtn0QrLNom8CG@cluster0.6bgr7.mongodb.net/meetups?retryWrites=true&w=majority"
-    );
+    const client = await connectToDatabase();
+    if (!client) {
+      res.status(500).json({ message: "Database not configured" });
+      return;
+    }
 
     const db = client.db();
     const meetupsCollection = db.collection("meetups");
-    const result = await meetupsCollection.insertOne(data);
+    await meetupsCollection.insertOne(data);
     client.close();
 
     res.status(201).json({ message: "Meetup inserted" });
